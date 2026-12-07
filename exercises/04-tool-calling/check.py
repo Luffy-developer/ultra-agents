@@ -59,6 +59,18 @@ def test_bad_arguments(m):
     expect("city" in result, "缺少 city 时，说明里要提到 city。实际返回：{}".format(result))
 
 
+def test_argument_shape(m):
+    for args in ("[]", "null"):
+        result = text(m.run_tool("get_weather", args), "参数不是 JSON 对象")
+        expect("city" in result, f"参数不是对象时，说明里要用 city 示范正确写法。实际返回：{result}")
+
+
+def test_city_type(m):
+    for args in ('{"city": ["北京"]}', '{"city": 123}', '{"city": "  "}'):
+        result = text(m.run_tool("get_weather", args), "city 不是非空字符串")
+        expect("city" in result, f"city 不是非空字符串时，说明里要提到 city。实际返回：{result}")
+
+
 def test_days_param(m):
     days = schema(m).get("parameters", {}).get("properties", {}).get("days")
     expect(isinstance(days, dict), "properties 里还没有可选参数 days")
@@ -74,6 +86,15 @@ def test_days(m):
     expect("1~3" in result, "days 超出范围时，说明里要写出允许的范围「1~3」。实际返回：{}".format(result))
 
 
+def test_days_type(m):
+    for value in ("true", '"2"', "2.5"):
+        result = text(m.run_tool("get_weather", '{"city": "上海", "days": ' + value + "}"), "days 不是整数")
+        expect(
+            "days" in result and "1~3" in result,
+            f"days 不是整数时，说明里要写出参数名和范围「1~3」。实际返回：{result}",
+        )
+
+
 run(
     [
         ("说明书：description 写清楚了", "基础", test_description),
@@ -82,8 +103,11 @@ run(
         ("查不到的城市：说明支持哪些城市", "基础", test_unknown_city),
         ("不认识的工具：说明有哪些工具", "基础", test_unknown_tool),
         ("参数写错：提醒正确的参数", "基础", test_bad_arguments),
+        ("参数不是对象：给出正确写法", "基础", test_argument_shape),
+        ("city 类型不对或为空：给出正确写法", "基础", test_city_type),
         ("进阶：说明书里有 days 参数", "进阶", test_days_param),
         ("进阶：按 days 返回多天、超出范围给说明", "进阶", test_days),
+        ("进阶：days 只接受整数，不接受布尔值", "进阶", test_days_type),
     ],
     setup,
 )

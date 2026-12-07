@@ -40,11 +40,13 @@ def run_tool(name, arguments):
         args = json.loads(arguments)
     except json.JSONDecodeError:
         return '参数不是合法的 JSON，正确的写法如：{"city": "北京"}'
+    if not isinstance(args, dict):
+        return '参数须是 JSON 对象，正确的写法如：{"city": "北京"}'
     city = args.get("city")
-    if not city:
-        return '缺少参数 city，正确的写法如：{"city": "北京"}'
+    if not isinstance(city, str) or not city.strip():
+        return 'city 必须是非空字符串，正确的写法如：{"city": "北京"}'
     days = args.get("days", 1)
-    if not isinstance(days, int) or not 1 <= days <= 3:
+    if type(days) is not int or not 1 <= days <= 3:
         return "days 只能是 1~3 的整数"
     result = get_weather(city, days)
     if result is None:
